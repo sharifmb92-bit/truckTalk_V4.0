@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es" class="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TruckTalk - Interfaz de Alta Visibilidad</title>
+    <!-- Tailwind CSS desde CDN oficial -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class', // Habilitado el Modo Noche por clase
+            theme: {
+                extend: {
+                    colors: {
+                        camion: {
+                            granate: '#6B1724', 
+                            blancoSucio: '#F7F5F2', 
+                            grisTarjeta: '#E5E7EB', 
+                            grisBoton: '#9CA3AF',
+                            oscuroApp: '#1E293B', // Fondo Modo Noche
+                            oscuroTarjeta: '#334155' // Tarjetas Modo Noche
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        @keyframes pulse-record {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.04); opacity: 0.9; }
+        }
+        .animate-record { animation: pulse-record 1.2s infinite; }
+        
+        /* Transición suave para las pestañas */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-900 min-h-screen flex items-center justify-center p-0 sm:p-4 text-slate-800 transition-colors duration-500">
+
+    <div class="w-full max-w-md bg-camion-blancoSucio dark:bg-camion-oscuroApp transition-colors duration-500 min-h-screen sm:min-h-[850px] sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col relative border-2 border-camion-granate dark:border-black">
+        
+        <!-- ======================================================= -->
+        <!-- 1. PANTALLA DE LOGIN -->
+        <!-- ======================================================= -->
+        <div id="screen-login" class="flex-1 flex flex-col justify-center px-6 py-12 z-50 bg-camion-blancoSucio dark:bg-camion-oscuroApp transition-colors duration-500">
+            <div class="text-center mb-8">
+                <div class="w-20 h-20 bg-camion-granate text-white rounded-2xl flex items-center justify-center text-3xl mx-auto shadow-xl mb-4">🚚</div>
+                <h2 class="text-2xl font-black text-camion-granate dark:text-red-400 tracking-tight">TruckTalk</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 font-bold mt-1">Registro de Jornada Obligatorio</p>
+            </div>
+
+            <form id="login-form" onsubmit="validateLoginForm(event)" class="space-y-4 bg-camion-grisTarjeta dark:bg-camion-oscuroTarjeta p-6 rounded-2xl border-2 border-camion-granate shadow-sm transition-colors duration-500">
+                <div>
+                    <label class="block text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">Nombre del Conductor</label>
+                    <input type="text" id="input-driver" class="w-full bg-white dark:bg-slate-800 dark:text-white border-2 border-camion-granate rounded-xl px-4 py-3 text-sm font-bold focus:outline-none transition" placeholder="Ej. Carlos Martínez">
+                    <p id="error-driver" class="text-[11px] text-red-700 dark:text-red-400 font-black mt-1 hidden">⚠️ Por favor, introduce tu nombre.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">ID Camión / Número de Bus</label>
+                    <input type="text" id="input-truck" class="w-full bg-white dark:bg-slate-800 dark:text-white border-2 border-camion-granate rounded-xl px-4 py-3 text-sm font-bold uppercase focus:outline-none transition" placeholder="Ej. 1234-BBB">
+                    <p id="error-truck" class="text-[11px] text-red-700 dark:text-red-400 font-black mt-1 hidden">⚠️ Introduce el número de unidad.</p>
+                </div>
+
+                <div class="flex items-center space-x-2 pt-2">
+                    <input type="checkbox" id="remember-me" checked class="w-4 h-4 text-camion-granate border-gray-300 rounded focus:ring-camion-granate">
+                    <label for="remember-me" class="text-xs font-bold text-slate-600 dark:text-slate-300">Recordar credenciales</label>
+                </div>
+
+                <button type="submit" class="w-full bg-camion-granate hover:bg-red-950 text-white font-black text-sm py-4 rounded-xl transition shadow-md transform active:scale-[0.98]">
+                    CONFIRMAR E INICIAR
+                </button>
+            </form>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- 2. VISTA PRINCIPAL -->
+        <!-- ======================================================= -->
+        <div id="app-interface" class="hidden flex-1 flex flex-col justify-between h-full relative">
+            
+            <header class="bg-camion-granate dark:bg-black text-white px-4 pt-4 pb-4 shadow-md sticky top-0 z-40 transition-colors duration-500">
+                <div class="flex justify-between items-center mb-1">
+                    <span id="clock" class="text-xs font-bold tracking-wider opacity-90">--:--</span>
+                    <h1 class="text-xl font-black tracking-tight flex items-center gap-2">
+                        TruckTalk
+                        <span id="gps-indicator" class="hidden w-2 h-2 rounded-full bg-green-400 animate-pulse" title="GPS Activo"></span>
+                    </h1>
+                    <div class="flex items-center space-x-1 opacity-90 text-xs font-bold">
+                        <span>GPS</span>
+                        <svg class="w-4 h-4 inline" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm0 15c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/></svg>
+                    </div>
+                </div>
+                <p id="app-sub-channel" class="text-center text-xs text-white/90 font-bold tracking-wide mt-1">
+                    Canal: Zona Centro (A-2, A-5)
+                </p>
+            </header>
+
+            <!-- Espaciado inferior (pb-40) ajustado para que no solape la botonera -->
+            <div class="flex-1 overflow-y-auto no-scrollbar pb-40 p-4 space-y-4">
+                
+                <!-- PESTAÑA A: CANALES -->
+                <div id="tab-content-canales" class="space-y-4 animate-fade-in">
+                    <div class="flex justify-between items-center bg-camion-grisTarjeta dark:bg-camion-oscuroTarjeta p-3 rounded-xl border-2 border-camion-granate dark:border-slate-600 shadow-sm transition-colors duration-500">
+                        <span class="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">Cambiar Eje Vial:</span>
+                        <div class="flex gap-2">
+                            <button onclick="autoDetectZone()" class="bg-slate-300 dark:bg-slate-600 p-1.5 rounded-lg" title="Auto-detectar por GPS">📍</button>
+                            <select id="zone-switcher" onchange="switchZoneChannel(this.value)" class="bg-white dark:bg-slate-800 dark:text-white border border-camion-granate text-xs font-black p-1.5 rounded-lg text-camion-granate">
+                                <option value="centro">Zona Centro</option>
+                                <option value="norte">Zona Norte</option>
+                                <option value="mediterraneo">Mediterráneo</option>
+                                <option value="sur">Zona Sur</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="dynamic-messages-list" class="space-y-4"></div>
+                </div>
+
+                <!-- PESTAÑA B: PUNTOS -->
+                <div id="tab-content-puntos" class="hidden space-y-3 animate-fade-in">
+                    <h3 class="text-sm font-black text-camion-granate dark:text-red-400 uppercase tracking-wider mb-2">📍 Lugares Recomendados</h3>
+                    <div class="bg-camion-grisTarjeta dark:bg-camion-oscuroTarjeta border-2 border-camion-granate rounded-xl p-4 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h4 class="text-sm font-black text-slate-900 dark:text-white">Parking Seguro A-2 - Km 144</h4>
+                                <p class="text-xs text-slate-800 dark:text-slate-300 mt-1 font-medium">Vigilancia 24h, vallado perimetral y cámaras. Ideal para descanso largo.</p>
+                            </div>
+                            <span class="bg-emerald-700 text-white text-[10px] font-black px-2 py-0.5 rounded">SEGURO</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PESTAÑA C: AJUSTES -->
+                <div id="tab-content-config" class="hidden space-y-3 animate-fade-in">
+                    <h3 class="text-sm font-black text-camion-granate dark:text-red-400 uppercase tracking-wider mb-2">⚙️ Configuración del Turno</h3>
+                    <div class="bg-camion-grisTarjeta dark:bg-camion-oscuroTarjeta border-2 border-camion-granate rounded-xl p-4 shadow-sm space-y-3">
+                        <p class="text-sm font-bold text-slate-800 dark:text-white">Conductor: <span id="profile-name" class="font-black text-camion-granate dark:text-red-400">-</span></p>
+                        <p class="text-sm font-bold text-slate-800 dark:text-white">Camión/Unidad: <span id="profile-truck" class="font-black text-camion-granate dark:text-red-400">-</span></p>
+                        <hr class="border-camion-granate/30 dark:border-slate-500">
+                        <button onclick="logoutApp()" class="w-full text-center text-xs font-black text-white bg-red-700 hover:bg-red-800 py-2.5 rounded-lg transition uppercase">
+                            Finalizar Turno / Salir
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- BOTONERA INFERIOR FIJA -->
+            <div class="absolute bottom-0 left-0 right-0 bg-camion-granate dark:bg-black transition-colors duration-500 px-4 pt-3 pb-5 rounded-t-3xl shadow-[0_-5px_20px_rgba(0,0,0,0.3)] z-40 border-t-2 border-amber-500/20">
+                <div class="text-center mb-2 h-6">
+                    <p id="ptt-status-text" class="text-[11px] font-black text-white/80 uppercase tracking-widest">
+                        1 Toque para Grabar • Otro para enviar
+                    </p>
+                    <p id="countdown-text" class="text-xs font-black text-amber-400 hidden mt-0.5 animate-pulse">
+                        Auto-envío seguro en: <span id="timer-sec">7</span>s
+                    </p>
+                </div>
+
+                <!-- BOTÓN PTT -->
+                <div class="flex justify-center items-center mb-4 relative">
+                    <div id="visual-wave" class="hidden absolute w-28 h-28 bg-white/20 rounded-full animate-ping z-0"></div>
+                    <button id="action-ptt-button" onclick="handleSafePTTClick()" class="w-24 h-24 bg-white dark:bg-slate-200 hover:bg-slate-100 text-camion-granate rounded-full flex flex-col items-center justify-center shadow-2xl transition-all transform active:scale-95 z-10 focus:outline-none border-4 border-slate-200">
+                        <svg id="icon-mic" class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3v-6a3 3 0 016 0v6a3 3 0 01-3 3z"/>
+                        </svg>
+                        <svg id="icon-send" class="w-9 h-9 hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- NAVEGACIÓN -->
+                <nav class="flex justify-between items-center text-center px-6">
+                    <button id="nav-btn-canales" onclick="switchActiveTab('canales')" class="flex flex-col items-center text-amber-400 font-black text-xs focus:outline-none transition-colors">
+                        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12M8.25 17.25h12M3.75 6.75h.007v.008H3.75V6.75zm0 5.25h.007v.008H3.75V12zm0 5.25h.007v.008H3.75v-.008z"/></svg>
+                        <span>Canales</span>
+                    </button>
+                    
+                    <!-- Botón central decorativo/test -->
+                    <div class="flex flex-col items-center opacity-0 pointer-events-none w-10"></div> 
+
+                    <button id="nav-btn-puntos" onclick="switchActiveTab('puntos')" class="flex flex-col items-center text-white/70 hover:text-amber-400 text-xs font-bold focus:outline-none transition-colors">
+                        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
+                        <span>Puntos</span>
+                    </button>
+                    <button id="nav-btn-config" onclick="switchActiveTab('config')" class="flex flex-col items-center text-white/70 hover:text-amber-400 text-xs font-bold focus:outline-none transition-colors">
+                        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        <span>Ajustes</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT DE CONTROL LÓGICO -->
+    <script>
+        // -------------------------
+        // 1. ESTADO Y BASE DE DATOS
+        // -------------------------
+        const mockDb = {
+            centro: [
+                { id: 101, user: "Ruta_Madrid", desc: "Unidad 24", text: "Audio reportando retención.", time: "19:42", audioUrl: null },
+            ],
+            norte: [{ id: 103, user: "Vitoria_Chofer", desc: "Unidad 12", text: "Niebla en Somosierra.", time: "19:12", audioUrl: null }],
+            mediterraneo: [{ id: 104, user: "Levante_Cist", desc: "Muelle 4", text: "Tráfico lento en Valencia.", time: "19:20", audioUrl: null }],
+            sur: [{ id: 105, user: "Andalucia_R", desc: "Unidad 19", text: "Despeñaperros limpio.", time: "19:05", audioUrl: null }]
+        };
+
+        let currentActiveZone = 'centro';
+        let driverName = '';
+        let truckId = '';
+        let appRecordingState = 'idle';
+        let pttTimer = null;
+        let secondsLeft = 7;
+        
+        // Audio API
+        let mediaRecorder;
+        let audioChunks = [];
+        let currentPlayingAudio = null;
+
+        // -------------------------
+        // 2. INICIALIZACIÓN Y MODO NOCHE
+        // -------------------------
+        window.addEventListener('DOMContentLoaded', () => {
+            checkNightMode();
+            setInterval(checkNightMode, 60000); // Revisar cada minuto
+            setInterval(updateClock, 1000);
+            updateClock();
+            checkLocalLogin(); // Verificar si hay datos guardados
+        });
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+        }
+
+        function checkNightMode() {
+            const hour = new Date().getHours();
+            // Modo noche de 20:00 a 06:59
+            if (hour >= 20 || hour < 7) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        // -------------------------
+        // 3. PERSISTENCIA (LOCALSTORAGE)
+        // -------------------------
+        function checkLocalLogin() {
+            const savedDriver = localStorage.getItem('truckTalk_driver');
+            const savedTruck = localStorage.getItem('truckTalk_truck');
+            if (savedDriver && savedTruck) {
+                document.getElementById('input-driver').value = savedDriver;
+                document.getElementById('input-truck').value = savedTruck;
+            }
+        }
+
+        function validateLoginForm(event) {
+            event.preventDefault();
+            const driverIn = document.getElementById('input-driver').value.trim();
+            const truckIn = document.getElementById('input-truck').value.trim();
+            const remember = document.getElementById('remember-me').checked;
+            
+            if (driverIn === "") { document.getElementById('error-driver').classList.remove('hidden'); return; }
+            document.getElementById('error-driver').classList.add('hidden');
+
+            if (truckIn === "") { document.getElementById('error-truck').classList.remove('hidden'); return; }
+            document.getElementById('error-truck').classList.add('hidden');
+
+            driverName = driverIn;
+            truckId = truckIn.toUpperCase();
+
+            if (remember) {
+                localStorage.setItem('truckTalk_driver', driverName);
+                localStorage.setItem('truckTalk_truck', truckId);
+            } else {
+                localStorage.removeItem('truckTalk_driver');
+                localStorage.removeItem('truckTalk_truck');
+            }
+
+            document.getElementById('profile-name').innerText = driverName;
+            document.getElementById('profile-truck').innerText = truckId;
+
+            document.getElementById('screen-login').classList.add('hidden');
+            document.getElementById('app-interface').classList.remove('hidden');
+            
+            switchZoneChannel(currentActiveZone);
+        }
+
+        function logoutApp() {
+            document.getElementById('login-form').reset();
+            localStorage.removeItem('truckTalk_driver');
+            localStorage.removeItem('truckTalk_truck');
+            document.getElementById('app-interface').classList.add('hidden');
+            document.getElementById('screen-login').classList.remove('hidden');
+        }
+
+        // -------------------------
+        // 4. GEOLOCALIZACIÓN AUTOMÁTICA
+        // -------------------------
+        function autoDetectZone() {
+            const gpsIndicator = document.getElementById('gps-indicator');
+            if (navigator.geolocation) {
+                gpsIndicator.classList.remove('hidden');
+                navigator.geolocation.getCurrentPosition(position => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    let detectedZone = 'centro';
+                    
+                    // Lógica simulada de cajas delimitadoras (Bounding Boxes) para España
+                    if (lat > 42.0) detectedZone = 'norte';
+                    else if (lon > -1.5 && lat < 41.5) detectedZone = 'mediterraneo';
+                    else if (lat < 39.0) detectedZone = 'sur';
+                    else detectedZone = 'centro';
+                    
+                    switchZoneChannel(detectedZone);
+                    setTimeout(() => gpsIndicator.classList.add('hidden'), 3000); // Ocultar tras éxito
+                }, err => {
+                    console.error("Error GPS", err);
+                    alert("No se pudo obtener la ubicación GPS.");
+                    gpsIndicator.classList.add('hidden');
+                });
+            } else {
+                alert("Tu dispositivo no soporta geolocalización.");
+            }
+        }
+
+        // -------------------------
+        // 5. NAVEGACIÓN Y UI
+        // -------------------------
+        function switchActiveTab(tabName) {
+            document.getElementById('tab-content-canales').classList.add('hidden');
+            document.getElementById('tab-content-puntos').classList.add('hidden');
+            document.getElementById('tab-content-config').classList.add('hidden');
+            
+            const buttons = ['canales', 'puntos', 'config'];
+            buttons.forEach(b => {
+                const btn = document.getElementById(`nav-btn-${b}`);
+                btn.classList.remove('text-amber-400', 'font-black');
+                btn.classList.add('text-white/70', 'font-bold');
+            });
+
+            const targetTab = document.getElementById(`tab-content-${tabName}`);
+            targetTab.classList.remove('hidden');
+            // Forzar reinicio de animación
+            targetTab.classList.remove('animate-fade-in');
+            void targetTab.offsetWidth; 
+            targetTab.classList.add('animate-fade-in');
+
+            const activeBtn = document.getElementById(`nav-btn-${tabName}`);
+            activeBtn.classList.remove('text-white/70', 'font-bold');
+            activeBtn.classList.add('text-amber-400', 'font-black');
+        }
+
+        function switchZoneChannel(zoneKey) {
+            currentActiveZone = zoneKey;
+            document.getElementById('zone-switcher').value = zoneKey;
+            const titles = { centro: "Centro (A-2, A-5)", norte: "Norte (A-1)", mediterraneo: "Mediterráneo (AP-7)", sur: "Sur (A-4)" };
+            document.getElementById('app-sub-channel').innerText = `Canal: Zona ${titles[zoneKey]}`;
+            renderRouteMessages();
+        }
+
+        function renderRouteMessages() {
+            const container = document.getElementById('dynamic-messages-list');
+            container.innerHTML = '';
+
+            mockDb[currentActiveZone].forEach(msg => {
+                const card = document.createElement('div');
+                card.className = "bg-camion-grisTarjeta dark:bg-camion-oscuroTarjeta border-2 border-camion-granate dark:border-slate-600 rounded-2xl p-4 shadow-sm relative transition-colors duration-500";
+                card.innerHTML = `
+                    <div class="flex items-start space-x-3">
+                        <div class="bg-camion-granate text-white p-2 rounded-xl text-lg shadow-sm">🚚</div>
+                        <div class="flex-1">
+                            <div class="flex justify-between items-baseline">
+                                <h3 class="text-sm font-black text-slate-900 dark:text-white">${msg.user}</h3>
+                                <span class="text-xs font-mono font-bold text-slate-500 dark:text-slate-400">${msg.time}</span>
+                            </div>
+                            <p class="text-[11px] text-camion-granate dark:text-red-400 font-black uppercase tracking-wide mb-1">${msg.desc}</p>
+                            
+                            <div class="flex items-center space-x-3 mt-2 bg-white dark:bg-slate-800 p-2 rounded-xl border border-camion-granate/20 dark:border-slate-600 shadow-sm">
+                                <button onclick="playAudioRow('${msg.id}', '${msg.audioUrl}')" class="bg-camion-granate hover:bg-red-950 text-white p-2.5 rounded-full shadow-md transition flex-shrink-0">
+                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                </button>
+                                <div class="w-full relative">
+                                    <p class="text-xs font-bold text-slate-700 dark:text-slate-300 italic mb-1 truncate">${msg.text}</p>
+                                    <div class="w-full bg-slate-200 dark:bg-slate-600 h-1.5 rounded-full overflow-hidden">
+                                        <div id="progress-${msg.id}" class="bg-camion-granate h-full w-0 transition-all duration-100"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // -------------------------
+        // 6. LÓGICA DE GRABACIÓN REAL (MEDIARECORDER)
+        // -------------------------
+        async function handleSafePTTClick() {
+            const btn = document.getElementById('action-ptt-button');
+            const mic = document.getElementById('icon-mic');
+            const send = document.getElementById('icon-send');
+            const txt = document.getElementById('ptt-status-text');
+            const wave = document.getElementById('visual-wave');
+            const countdown = document.getElementById('countdown-text');
+
+            if (appRecordingState === 'idle') {
+                appRecordingState = 'recording';
+                
+                // Pedir permiso y empezar a grabar
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+                    
+                    mediaRecorder.ondataavailable = event => {
+                        if (event.data.size > 0) audioChunks.push(event.data);
+                    };
+
+                    mediaRecorder.onstop = () => {
+                        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                        const audioUrl = URL.createObjectURL(audioBlob);
+                        finalizeMessageAndRender(audioUrl);
+                    };
+
+                    mediaRecorder.start();
+                } catch (err) {
+                    console.error("Microphone access denied or not supported.", err);
+                    alert("Acceso a micrófono denegado. Se enviará un mensaje simulado.");
+                    mediaRecorder = null; // Fallback
+                }
+
+                // Cambios UI
+                btn.classList.remove('bg-white', 'dark:bg-slate-200', 'text-camion-granate');
+                btn.classList.add('bg-camion-grisTarjeta', 'text-red-700', 'animate-record');
+                mic.classList.add('hidden');
+                send.classList.remove('hidden');
+                
+                txt.innerText = "🔴 GRABANDO... TOCA OTRA VEZ PARA ENVIAR";
+                txt.classList.add('text-amber-400');
+                wave.classList.remove('hidden');
+                
+                secondsLeft = 7;
+                document.getElementById('timer-sec').innerText = secondsLeft;
+                countdown.classList.remove('hidden');
+                
+                pttTimer = setInterval(() => {
+                    secondsLeft--;
+                    document.getElementById('timer-sec').innerText = secondsLeft;
+                    if (secondsLeft <= 0) { stopRecording(); }
+                }, 1000);
+            } else {
+                stopRecording();
+            }
+        }
+
+        function stopRecording() {
+            clearInterval(pttTimer);
+            appRecordingState = 'idle';
+
+            const btn = document.getElementById('action-ptt-button');
+            btn.classList.remove('bg-camion-grisTarjeta', 'text-red-700', 'animate-record');
+            btn.classList.add('bg-white', 'dark:bg-slate-200', 'text-camion-granate');
+            
+            document.getElementById('icon-send').classList.add('hidden');
+            document.getElementById('icon-mic').classList.remove('hidden');
+            
+            document.getElementById('ptt-status-text').innerText = "1 Toque para Grabar • Otro para enviar";
+            document.getElementById('ptt-status-text').classList.remove('text-amber-400');
+            
+            document.getElementById('visual-wave').classList.add('hidden');
+            document.getElementById('countdown-text').classList.add('hidden');
+
+            if (mediaRecorder && mediaRecorder.state !== "inactive") {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(track => track.stop()); // Apagar luz roja del mic
+            } else {
+                finalizeMessageAndRender(null); // Fallback simulado
+            }
+        }
+
+        function finalizeMessageAndRender(audioUrl) {
+            const now = new Date();
+            const timeString = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+            
+            mockDb[currentActiveZone].unshift({
+                id: Date.now(),
+                user: driverName || "Chofer_Ruta",
+                desc: `Unidad • ${truckId || "Activa"}`,
+                text: audioUrl ? "Mensaje de voz real grabado." : "Audio simulado (Micrófono no activo).",
+                time: timeString,
+                audioUrl: audioUrl
+            });
+
+            switchActiveTab('canales');
+            renderRouteMessages();
+        }
+
+        // -------------------------
+        // 7. REPRODUCCIÓN DE AUDIO REAL
+        // -------------------------
+        function playAudioRow(progressId, url) {
+            const bar = document.getElementById(`progress-${progressId}`);
+            if (!bar) return;
+
+            // Detener el audio anterior si existe
+            if (currentPlayingAudio) {
+                currentPlayingAudio.audio.pause();
+                const oldBar = document.getElementById(`progress-${currentPlayingAudio.id}`);
+                if (oldBar) oldBar.style.width = '0%';
+            }
+
+            if (url && url !== "null") {
+                const audio = new Audio(url);
+                currentPlayingAudio = { id: progressId, audio: audio };
+                
+                audio.play();
+                
+                audio.addEventListener('timeupdate', () => {
+                    const progress = (audio.currentTime / audio.duration) * 100;
+                    bar.style.width = progress + '%';
+                });
+
+                audio.addEventListener('ended', () => {
+                    bar.style.width = '0%';
+                    currentPlayingAudio = null;
+                });
+            } else {
+                // Simulación visual si no hay URL real
+                bar.style.width = '0%';
+                setTimeout(() => { bar.style.width = '100%'; }, 50);
+                setTimeout(() => { bar.style.width = '0%'; }, 2000);
+            }
+        }
+    </script>
+</body>
+</html>
